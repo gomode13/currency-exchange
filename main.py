@@ -1,6 +1,6 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs
-import json, services
+import json, services, os
 
 
 class MyHandler(BaseHTTPRequestHandler):
@@ -195,6 +195,7 @@ class MyHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("localhost", 8000), MyHandler)
-    print("Сервер запущен на http://localhost:8000")
+    port = int(os.environ.get("PORT", 8000))
+    server = HTTPServer(("0.0.0.0", port), MyHandler)
+    print(f"Сервер запущен на http://0.0.0.0:{port}")
     server.serve_forever()
