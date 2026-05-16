@@ -1,6 +1,8 @@
+import os
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs
-import json, services, os
+import json
+import services
 
 
 class MyHandler(BaseHTTPRequestHandler):
@@ -15,6 +17,7 @@ class MyHandler(BaseHTTPRequestHandler):
             raise  # не трогаем
         except Exception:
             self.send_response(500)
+            self._send_cors_headers()
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(
@@ -26,11 +29,22 @@ class MyHandler(BaseHTTPRequestHandler):
             raise services.BadRequestException("Отсутствует нужное поле формы")
         return form_data[field_name][0]
 
+    def _send_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._send_cors_headers()
+        self.end_headers()
+
     def do_GET(self):
         if self.path == "/currencies":
             currencies = services.get_all_currencies()
             json_data = json.dumps(currencies)
             self.send_response(200)
+            self._send_cors_headers()
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json_data.encode("utf-8"))
@@ -40,11 +54,13 @@ class MyHandler(BaseHTTPRequestHandler):
                 currency = services.get_currency(self.path[len("/currency/") :])
                 json_data = json.dumps(currency)
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json_data.encode("utf-8"))
             except services.NotFoundException as e:
                 self.send_response(404)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
@@ -56,6 +72,7 @@ class MyHandler(BaseHTTPRequestHandler):
                 rates.append(services.format_exchange_rate(row))
             json_data = json.dumps(rates)
             self.send_response(200)
+            self._send_cors_headers()
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json_data.encode("utf-8"))
@@ -70,11 +87,13 @@ class MyHandler(BaseHTTPRequestHandler):
                 result = services.format_exchange_rate(rate)
                 json_data = json.dumps(result)
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json_data.encode("utf-8"))
             except services.NotFoundException as e:
                 self.send_response(404)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
@@ -90,16 +109,19 @@ class MyHandler(BaseHTTPRequestHandler):
                 result = services.calculate_exchange(from_code, to_code, amount)
                 json_data = json.dumps(result)
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json_data.encode("utf-8"))
             except services.BadRequestException as e:
                 self.send_response(400)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
             except services.NotFoundException as e:
                 self.send_response(404)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
@@ -115,16 +137,19 @@ class MyHandler(BaseHTTPRequestHandler):
                 sign = self._get_required_field(form_data, "sign")
                 result = services.create_currency(name, code, sign)
                 self.send_response(201)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps(result).encode("utf-8"))
             except services.ConflictException as e:
                 self.send_response(409)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
             except services.BadRequestException as e:
                 self.send_response(400)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
@@ -145,21 +170,25 @@ class MyHandler(BaseHTTPRequestHandler):
                     base_currency_code, target_currency_code, rate
                 )
                 self.send_response(201)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps(result).encode("utf-8"))
             except services.ConflictException as e:
                 self.send_response(409)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
             except services.NotFoundException as e:
                 self.send_response(404)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
             except services.BadRequestException as e:
                 self.send_response(400)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
@@ -179,16 +208,19 @@ class MyHandler(BaseHTTPRequestHandler):
                     base_code, target_code, rate
                 )
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps(result).encode("utf-8"))
             except services.NotFoundException as e:
                 self.send_response(404)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
             except services.BadRequestException as e:
                 self.send_response(400)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"message": str(e)}).encode("utf-8"))
