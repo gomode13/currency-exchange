@@ -31,9 +31,9 @@ class ExchangeResponseDto:
     ):
         self.baseCurrency = base_currency_dto
         self.targetCurrency = target_currency_dto
-        self.rate = rate
-        self.amount = amount
-        self.convertedAmount = converted_amount
+        self.rate = float(rate)
+        self.amount = float(amount)
+        self.convertedAmount = float(converted_amount)
 
     def to_dict(self):
         return {
