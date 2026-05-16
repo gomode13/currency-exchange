@@ -131,22 +131,18 @@ def update_exchange_rate(base_code, target_code, new_rate):
             "SELECT ID FROM Currencies WHERE Code = ?", (base_code,)
         ).fetchone()
         if base_id is None:
-            return None
+            return False  # валюта не найдена
         target_id = cursor.execute(
             "SELECT ID FROM Currencies WHERE Code = ?", (target_code,)
         ).fetchone()
         if target_id is None:
-            return None
+            return False
         cursor.execute(
             """UPDATE ExchangeRates
-                          SET Rate = ?
-                          WHERE BaseCurrencyId = ?
-                            AND TargetCurrencyId = ?""",
-            (
-                new_rate,
-                base_id[0],
-                target_id[0],
-            ),
+               SET Rate = ?
+               WHERE BaseCurrencyId = ?
+                 AND TargetCurrencyId = ?""",
+            (new_rate, base_id[0], target_id[0]),
         )
         conn.commit()
-        return cursor.lastrowid
+        return cursor.rowcount > 0
